@@ -8,5 +8,5 @@ $page = Get-Content (Join-Path $here "index.html") -Raw -Encoding UTF8
 $full = "<!doctype html>`n<html lang=`"en`">`n<head>`n<meta name=`"viewport`" content=`"width=device-width,initial-scale=1,viewport-fit=cover`">`n</head>`n<body>`n" + $page + "`n</body>`n</html>`n"
 [System.IO.File]::WriteAllText((Join-Path $out "index.html"), $full, (New-Object System.Text.UTF8Encoding $false))
 
-foreach ($f in "words.js", "plurals.js", "verbs.js", "saetze.js", "app.js") { Copy-Item (Join-Path $here $f) $out -Force }
+foreach ($f in "words.js", "plurals.js", "verbs.js", "saetze.js", "weave.js", "app.js") { Copy-Item (Join-Path $here $f) $out -Force }
 Write-Host "Done. Upload the 'site' folder to any static host."
