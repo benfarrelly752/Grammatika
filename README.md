@@ -47,7 +47,9 @@ Progress is saved in the browser (localStorage), so each device keeps its own sc
 
 The "Listen" button and "Read the answer out loud" use the browser's own German voice.
 - **Chrome / Edge on a computer:** have German voices built in (Edge's "Natural" voices sound best).
-- **Phones:** iPhone and Android have German voices built in.
+- **iPhone:** browser speech is **muted when the silent switch is on**. Flip it off and turn the volume up. Better voice: Settings → Accessibility → Spoken Content → Voices → German.
+- **Android:** turn the media volume up. If there's still no sound: Settings → search "Text-to-speech" → Speech Services by Google → Install voice data → Deutsch (Deutschland).
+- If nothing plays within 3 seconds, the app shows these tips under the word card.
 - **No voice?** On Windows: Settings → Time & language → Speech → Add voices → Deutsch (Deutschland). Restart the browser.
 - Inside claude.ai, if the device has no German voice, the app falls back to Claude's voice.
 
