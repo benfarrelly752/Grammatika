@@ -4,7 +4,20 @@ Deutsch Grammatik Lehrer. The app inside is **Der Die Das Coach**, a German gram
 trainer for articles (der / die / das), plurals and verb endings. When you get one
 wrong, it shows the word's parts (stem, ending, compound words) and which rule applies.
 
-## Cloudflare Pages settings
+## Live
+
+**https://ragaire.pages.dev/grammatika/**, hosted as a hidden subpage of the ragaire site.
+To publish changes there, run:
+
+```powershell
+.\publish-to-ragaire.ps1 -Message "What changed"
+```
+
+It builds the app, copies it into ragaire's `grammatika/` folder on a temporary checkout
+of ragaire's `main` (your ragaire branches and unsaved files are never touched), commits,
+and pushes. Cloudflare deploys within about a minute.
+
+## Cloudflare Pages settings (if this repo ever gets its own Pages project)
 
 - Framework preset: **None**
 - Build command: `sh build.sh`
