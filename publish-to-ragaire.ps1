@@ -13,7 +13,13 @@ param(
   [string]$Message = "Update grammatika (German trainer)"
 )
 $ErrorActionPreference = "Stop"
-function Invoke-Git { git @args; if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" } }
+# Git prints normal progress to stderr; don't let PowerShell treat that as an error.
+# Only a non-zero exit code counts as a failure.
+function Invoke-Git {
+  $old = $ErrorActionPreference; $ErrorActionPreference = "Continue"
+  try { git @args 2>&1 | ForEach-Object { "$_" } } finally { $ErrorActionPreference = $old }
+  if ($LASTEXITCODE -ne 0) { throw "git $($args -join ' ') failed" }
+}
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 & (Join-Path $here "make-site.ps1")
