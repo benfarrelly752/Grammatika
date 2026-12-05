@@ -45,7 +45,9 @@ Progress is saved in the browser (localStorage), so each device keeps its own sc
 
 ## Pronunciation
 
-The "Listen" button and "Read the answer out loud" use the browser's own German voice.
+The **speaker button** at the top right turns sound on or off for the whole app (it says "Ton an" when you switch it on). With sound on, answers are read out and each card has a Listen button. It uses the browser's own German voice.
+
+On iPhone, switching sound on also puts the page in media-playback mode (Audio Session API plus a short silent clip), which can let speech play with the silent switch on, depending on the iOS version. If it still stays silent, the guaranteed fix is pre-recorded audio files.
 - **Chrome / Edge on a computer:** have German voices built in (Edge's "Natural" voices sound best).
 - **iPhone:** browser speech is **muted when the silent switch is on**. Flip it off and turn the volume up. Better voice: Settings → Accessibility → Spoken Content → Voices → German.
 - **Android:** turn the media volume up. If there's still no sound: Settings → search "Text-to-speech" → Speech Services by Google → Install voice data → Deutsch (Deutschland).
