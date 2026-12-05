@@ -1,2 +1,61 @@
 # Grammatika
-Deutch Grammatik Lehrer
+
+Deutsch Grammatik Lehrer. The app inside is **Der Die Das Coach**, a German grammar
+trainer for articles (der / die / das), plurals and verb endings. When you get one
+wrong, it shows the word's parts (stem, ending, compound words) and which rule applies.
+
+## Cloudflare Pages settings
+
+- Framework preset: **None**
+- Build command: `sh build.sh`
+- Build output directory: `site`
+
+## Files
+
+| File | What it is |
+|---|---|
+| `index.html` | The page: layout and colours |
+| `words.js` | All nouns and article rules. **Add words and levels here.** |
+| `plurals.js` | The plural of each noun, and the plural rules |
+| `verbs.js` | Verbs (present tense), persons and verb rules |
+| `app.js` | The shared quiz engine, the three trainers, the rules and progress pages |
+
+## Modes
+
+Each trainer (Articles, Plurals, Verbs) has three modes:
+- **All:** everything at your level, unseen and shaky items first.
+- **Weakest:** up to 10 items you miss most, plus more items from your 2 weakest rules. Needs about 20 answers first.
+- **Mistakes:** items you got wrong, until you get them right twice in a row.
+| `make-site.ps1` | Builds a ready-to-host copy into `site/` |
+
+Progress is saved in the browser (localStorage), so each device keeps its own scores.
+
+## Pronunciation
+
+The "Listen" button and "Read the answer out loud" use the browser's own German voice.
+- **Chrome / Edge on a computer:** have German voices built in (Edge's "Natural" voices sound best).
+- **Phones:** iPhone and Android have German voices built in.
+- **No voice?** On Windows: Settings → Time & language → Speech → Add voices → Deutsch (Deutschland). Restart the browser.
+- Inside claude.ai, if the device has no German voice, the app falls back to Claude's voice.
+
+## Run it on your computer
+
+```powershell
+python -m http.server 5173
+```
+Then open http://localhost:5173
+
+## Host it online (free)
+
+1. Run `.\make-site.ps1`. This creates a `site` folder.
+2. Pick one:
+   - **Netlify Drop:** go to https://app.netlify.com/drop and drag the `site` folder onto the page. You get a link straight away.
+   - **GitHub Pages:** create a repository, upload the contents of `site`, then Settings → Pages → Source: "Deploy from a branch" → `main` / root.
+   - **Cloudflare Pages:** Workers & Pages → Create → Pages → Upload assets → drop the `site` folder.
+
+There's no server code and no build step, so any static host works.
+
+## Add a level
+
+In `words.js`, fill the empty array, e.g. `"A1.2": [ W("die", "Rechnung", "bill", "ung", "Rechn:stem:rechnen = to calculate|ung:suffix!"), ... ]`.
+Levels with words show up in the level menu automatically.
