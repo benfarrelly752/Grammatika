@@ -5,7 +5,9 @@
   const RULES = window.RULES, LEVELS = window.LEVELS;
   const PLURALS = window.PLURALS, PLURAL_RULES = window.PLURAL_RULES;
   const VERB_LEVELS = window.VERB_LEVELS, VERB_RULES = window.VERB_RULES, PERSONS = window.PERSONS;
-  const STORE_KEY = "derdiedas-coach-v1";
+  // The test copy (ragaire.pages.dev/grammatika-test/) keeps its own saved progress.
+  const TEST = /\/grammatika-test\//.test(location.pathname) || /[?&]test\b/.test(location.search);
+  const STORE_KEY = "derdiedas-coach-v1" + (TEST ? "-test" : "");
   const ARTICLES = ["der", "die", "das"];
   const RETRY_GAP = 3;   // a missed question comes back after this many others
   const MASTERED = 3;    // right this many times in a row = mastered
@@ -13,7 +15,7 @@
   // ---------- storage (wrapped: storage can be blocked) ----------
   function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; } }
   function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) { /* ignore */ } }
-  const store = Object.assign({ level: "A1.1", stats: {}, pstats: {}, vstats: {}, skipRight: false, autoSpeak: true }, load());
+  const store = Object.assign({ level: "A1.1", stats: {}, pstats: {}, vstats: {}, sstats: {}, skipRight: false, autoSpeak: true }, load());
 
   // ---------- helpers ----------
   const $ = (s) => document.querySelector(s);
@@ -43,7 +45,7 @@
     const platform = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios"
       : /Android/.test(ua) ? "android" : "desktop";
     let voice = null, tts = null, blocked = false, speaking = false, failed = false, worked = false;
-    let current = null, watchdog = 0;
+    let current = null, watchdog = 0, endGuard = 0;
     const listeners = [];
     const changed = () => listeners.forEach((f) => f());
     const setSpeaking = (v) => { speaking = v; changed(); };
@@ -85,8 +87,12 @@
       u.lang = voice ? voice.lang : "de-DE";   // no German voice listed: ask for German anyway
       u.rate = 0.9;
       if (voice) { try { u.voice = voice; } catch (e) { /* keep the language, let the browser choose */ } }
-      u.onstart = () => { clearTimeout(watchdog); failed = false; worked = true; setSpeaking(true); };
-      u.onend = () => { clearTimeout(watchdog); setSpeaking(false); };
+      u.onstart = () => {
+        clearTimeout(watchdog); failed = false; worked = true; setSpeaking(true);
+        // some phone browsers never fire onend: don't leave the button stuck on "Stop"
+        clearTimeout(endGuard); endGuard = setTimeout(() => { if (current === u) setSpeaking(false); }, 3000 + text.length * 120);
+      };
+      u.onend = () => { clearTimeout(watchdog); clearTimeout(endGuard); setSpeaking(false); };
       u.onerror = (e) => {
         clearTimeout(watchdog); setSpeaking(false);
         if (e && (e.error === "interrupted" || e.error === "canceled")) return;
@@ -714,7 +720,99 @@
     itemLabel: (it) => el("span", { text: PERSONS[it.p].p + " " + formOf(it.v, PERSONS[it.p].slot) + " (" + PERSONS[it.p].en + ")" })
   });
 
-  const trainers = [articles, plurals, verbs];
+  // =====================================================================
+  //  Sätze: articles inside sentences
+  // =====================================================================
+  const SATZ_TEMPLATES = window.SATZ_TEMPLATES || [], SATZ_GROUPS = window.SATZ_GROUPS || {}, SATZ_RULES = window.SATZ_RULES || {};
+  const FORMS = {
+    def:   { nom: { der: "der", die: "die", das: "das" }, akk: { der: "den", die: "die", das: "das" } },
+    indef: { nom: { der: "ein", die: "eine", das: "ein" }, akk: { der: "einen", die: "eine", das: "ein" } }
+  };
+  const SATZ_CHOICES = { def: ["der", "die", "das", "den"], indef: ["ein", "eine", "einen"] };
+  const CASE_NAME = { nom: "nominative", akk: "accusative" };
+  const TRIGGER = { wo: "Wo ist …?", neu: "… ist neu", gut: "… ist gut", dasist: "Das ist …", esgibt: "es gibt", habe: "haben", moechte: "möchten", kaufe: "kaufen", suche: "suchen", sehe: "sehen" };
+  const shortEn = (en) => en.split(",")[0].replace(/\s*\(.*?\)\s*/g, " ").trim();
+  // "a"/"an" go by sound: a university, a euro, an hour
+  const aAn = (word) => (/^(uni|use|eu|one)/i.test(word) ? "a" : /^(hour|honest)/i.test(word) ? "an" : /^[aeiou]/i.test(word) ? "an" : "a");
+
+  let stCache = { level: null, items: [] };
+  function satzItems() {
+    if (stCache.level !== store.level) {
+      const byWord = Object.fromEntries(words().map((w) => [w.w, w]));
+      const items = [];
+      for (const t of SATZ_TEMPLATES) {
+        const seen = new Set();
+        for (const g of t.groups) for (const name of SATZ_GROUPS[g] || []) {
+          const w = byWord[name];
+          if (!w || seen.has(name)) continue;
+          seen.add(name); items.push({ t, w });
+        }
+      }
+      stCache = { level: store.level, items };
+    }
+    return stCache.items;
+  }
+  const satzAnswer = (it) => FORMS[it.t.kind][it.t.case][it.w.a];
+  const satzRule = (it) => (it.t.case === "nom" ? "nom_" + it.t.kind : it.w.a === "der" ? "akk_m" : "akk_fn");
+  const satzParts = (it) => { const [before, after] = it.t.de.split("___"); return { before, after: after.replace("{N}", it.w.w) }; };
+  const satzWord = (it) => (it.t.de.startsWith("___") ? cap(satzAnswer(it)) : satzAnswer(it));
+  function satzSay(it, filled) { const { before, after } = satzParts(it); return (before + (filled ? satzWord(it) : "…") + after).trim(); }
+  function satzEn(it) { const n = shortEn(it.w.en); return it.t.en.replace("{a}", aAn(n)).replace("{N}", n); }
+  function satzSentence(it, done) {
+    const { before, after } = satzParts(it);
+    const gap = done ? el("span", { class: "satz-gap c-" + it.w.a, text: satzWord(it) }) : el("span", { class: "blank satz-blank", "aria-label": "gap", text: "einen" });
+    // keep the gap and the noun on the same line
+    const m = after.match(/^(\s*\S+)([\s\S]*)$/) || [after, after, ""];
+    return el("p", { class: "satz" }, before, el("span", { class: "satz-unit" }, gap, m[1]), m[2]);
+  }
+  function satzTable(it) {
+    const cur = it ? { row: it.t.case, col: it.w.a } : null;
+    const t = el("table", { class: "vtable ctable" }, el("tr", null, el("th"), ["der", "die", "das"].map((a) => el("th", { class: "c-" + a, text: a + " words" }))));
+    for (const c of ["nom", "akk"]) {
+      t.append(el("tr", null, el("th", { text: CASE_NAME[c] }), ["der", "die", "das"].map((a) => {
+        const changed = c === "akk" && a === "der";
+        const cell = el("td", cur && cur.row === c && cur.col === a ? { class: "cur" } : null);
+        cell.append(changed ? el("span", { class: "hl", text: FORMS.def[c][a] }) : FORMS.def[c][a], " / ", changed ? el("span", { class: "hl", text: FORMS.indef[c][a] }) : FORMS.indef[c][a]);
+        return cell;
+      })));
+    }
+    return el("div", { class: "table-wrap" }, t);
+  }
+  function satzWhy(it) {
+    const rule = SATZ_RULES[satzRule(it)], ans = satzAnswer(it), w = it.w;
+    // Compact two-line formula: what decides the case, then gender → answer.
+    const formula = el("div", { class: "formula" },
+      el("p", null, el("strong", { text: TRIGGER[it.t.id] }), el("span", { class: "arrow", text: " → " }), CASE_NAME[it.t.case]),
+      el("p", null, el("strong", null, art(w.a, w.a), " " + w.w), el("span", { class: "arrow", text: " → " }),
+        el("strong", { class: "f-ans c-" + w.a, text: ans })));
+    const note = it.t.case === "akk" && w.a !== "der" ? w.a + " words don't change in the accusative." : "";
+    return { why: whyBox(formula, rule, it.t.why, note), more: [satzTable(it), el("p", { class: "rule-text", text: rule.text })] };
+  }
+
+  const saetze = Trainer({
+    id: "saetze", bucket: "sstats", title: "Sätze", unit: "sentences",
+    keysHint: "Keys: 1–4 pick the article, S = listen, Enter = next.",
+    items: satzItems,
+    key: (it) => it.t.id + "|" + it.w.w,
+    ruleId: satzRule,
+    ruleTitle: (r) => SATZ_RULES[r].title,
+    ruleColor: (r) => (r === "akk_m" ? "var(--der)" : "var(--accent)"),
+    choices: (it) => SATZ_CHOICES[it.t.kind].map((v) => ({ v, label: v })),
+    correct: satzAnswer,
+    card: (it, done) => [
+      el("span", { class: "prompt-label", text: "Which article?" }),
+      satzSentence(it, done),
+      el("span", { class: "en", text: satzEn(it) })],
+    sayBefore: (it) => satzSay(it, false),
+    sayAfter: (it) => satzSay(it, true),
+    answerNode: (it) => el("strong", { text: satzSay(it, true) }),
+    choiceText: (v) => v,
+    explain: satzWhy,
+    moreLabel: "More: the article table",
+    itemLabel: (it) => el("span", { text: satzSay(it, true) })
+  });
+
+  const trainers = [articles, plurals, verbs, saetze];
 
   // =====================================================================
   //  Rules page
@@ -774,7 +872,11 @@
       pgrid,
       el("h2", { class: "sec-title", text: "Verbs (present tense)" }),
       el("p", { class: "intro", text: "Take the infinitive, remove -en to get the stem, then add the ending for the person. The highlighted letters are what changes." }),
-      el("div", { class: "table-wrap" }, vt), vgrid);
+      el("div", { class: "table-wrap" }, vt), vgrid,
+      el("h2", { class: "sec-title", text: "Sätze: articles in sentences" }),
+      el("p", { class: "intro", text: "The subject of a sentence uses the normal article (nominative). After es gibt and the object of verbs like haben, möchten, kaufen, suchen and sehen, the accusative is used. In the accusative only der words change." }),
+      satzTable(null),
+      el("div", { class: "grid2" }, Object.values(SATZ_RULES).map((r) => el("div", { class: "rule-card" }, el("h4", { text: r.title }), el("p", { text: r.text })))));
   }
 
   // =====================================================================
@@ -801,7 +903,7 @@
   // =====================================================================
   //  Routing and wiring
   // =====================================================================
-  const VIEWS = ["articles", "plurals", "verbs", "rules", "progress"];
+  const VIEWS = ["articles", "plurals", "verbs", "saetze", "rules", "progress"];
   let view = "articles";
   function route() {
     let h = location.hash.slice(1);
@@ -848,9 +950,15 @@
 
   document.addEventListener("keydown", (e) => {
     if (e.target.tagName === "SELECT" || e.metaKey || e.ctrlKey || e.altKey) return;
-    const t = { articles, plurals, verbs }[view];
+    const t = { articles, plurals, verbs, saetze }[view];
     if (t) t.key(e);
   });
+
+  if (TEST) {
+    document.title = "Grammatika TEST";
+    const wrap = document.querySelector(".wrap");
+    if (wrap) wrap.prepend(el("p", { class: "test-strip" }, el("strong", { text: "TEST VERSION" }), " · progress here is separate from the real page"));
+  }
 
   window.addEventListener("hashchange", route);
   route();

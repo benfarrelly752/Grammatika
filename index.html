@@ -264,11 +264,30 @@ nav a { white-space: nowrap; }
   .sound-btn { padding: 8px; }
   .sound-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+.satz { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(1.45rem, 5.6vw, 2.2rem); line-height: 1.35; text-wrap: balance; max-width: 100%; }
+.satz-blank { min-width: 2.8em; margin: 0 .12em; }
+.satz-gap { padding: 0 .12em; border-bottom: 3px solid currentColor; }
+.ctable th.c-der, .ctable th.c-die, .ctable th.c-das { font-family: var(--display); }
+.satz-unit { white-space: nowrap; }
+.formula { display: flex; flex-direction: column; gap: 2px; font-family: var(--display); font-size: 1.1rem; }
+.formula p { margin: 0; }
+.formula .arrow { color: var(--muted); font-weight: 400; }
+.formula .f-ans { border-bottom: 2px solid currentColor; }
+.formula .f-change { color: var(--muted); font-family: var(--body); font-size: .85rem; }
+@media (max-width: 460px) {
+  .why .parts { gap: 4px; }
+  .why .plus { font-size: .8rem; }
+  .why .part { padding: 5px 8px 6px; min-width: 0; }
+  .why .part .t { font-size: 1.02rem; }
+  .why .part .k { font-size: .62rem; letter-spacing: .05em; }
+}
+.test-strip { margin: 0; padding: 6px 10px; border-radius: 8px; font-size: .78rem; color: var(--ink); background: color-mix(in srgb, var(--bad) 16%, var(--surface)); border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line)); }
+.test-strip strong { color: var(--bad); letter-spacing: .06em; }
 .audio-help { margin: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .88rem; }
 @media (max-width: 460px) {
   .brand small { display: none; } /* the coloured name already says it */
   nav { gap: 0; }
-  nav a { padding: 8px 7px; font-size: .8rem; }
+  nav a { padding: 8px 6px; font-size: .78rem; }
 }
 .strip b.new-best { color: var(--good); }
 @keyframes best-pop { 0% { transform: scale(1); } 40% { transform: scale(1.5); } 100% { transform: scale(1); } }
@@ -347,13 +366,15 @@ header > .brand { min-width: 0; }
     <a href="#articles" data-view="articles">Articles</a>
     <a href="#plurals" data-view="plurals">Plurals</a>
     <a href="#verbs" data-view="verbs">Verbs</a>
+    <a href="#saetze" data-view="saetze">Sätze</a>
     <a href="#rules" data-view="rules">Rules</a>
-    <a href="#progress" data-view="progress">Progress</a>
+    <a href="#progress" data-view="progress">Stats</a>
   </nav>
 
   <main data-panel="articles"><div class="feedback trainer" id="tr-articles"></div></main>
   <main data-panel="plurals" hidden><div class="feedback trainer" id="tr-plurals"></div></main>
   <main data-panel="verbs" hidden><div class="feedback trainer" id="tr-verbs"></div></main>
+  <main data-panel="saetze" hidden><div class="feedback trainer" id="tr-saetze"></div></main>
   <main data-panel="rules" hidden><div class="feedback" id="rules-view"></div></main>
   <main data-panel="progress" hidden><div class="feedback" id="progress-view"></div></main>
 </div>
@@ -361,4 +382,5 @@ header > .brand { min-width: 0; }
 <script src="words.js"></script>
 <script src="plurals.js"></script>
 <script src="verbs.js"></script>
+<script src="saetze.js"></script>
 <script src="app.js"></script>

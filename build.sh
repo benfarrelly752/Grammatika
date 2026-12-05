@@ -9,5 +9,5 @@ mkdir site
   cat index.html
   printf '\n</body>\n</html>\n'
 } > site/index.html
-cp words.js plurals.js verbs.js app.js site/
+cp words.js plurals.js verbs.js saetze.js app.js site/
 echo "Built site/"
