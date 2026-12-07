@@ -1,8 +1,8 @@
 # Grammatika
 
-Deutsch Grammatik Lehrer. The app inside is **Der Die Das Coach**, a German grammar
-trainer for articles (der / die / das), plurals and verb endings. When you get one
-wrong, it shows the word's parts (stem, ending, compound words) and which rule applies.
+Deutsch Grammatik Lehrer: a German grammar trainer for nouns (article + plural),
+verb endings and articles in sentences. When you get one wrong, it shows the word's
+parts (Bausteine) and which rule applies. Topics follow Netzwerk neu A1.1, Kapitel 1–4.
 
 ## Live
 
@@ -10,7 +10,8 @@ wrong, it shows the word's parts (stem, ending, compound words) and which rule a
 To publish changes there, run:
 
 ```powershell
-.\publish-to-ragaire.ps1 -Message "What changed"
+.\publish-to-ragaire.ps1 -Message "What changed"        # real page (only from main)
+.\publish-to-ragaire.ps1 -Test -Message "What changed"  # test page: /grammatika-test/
 ```
 
 It builds the app, copies it into ragaire's `grammatika/` folder on a temporary checkout
@@ -28,10 +29,13 @@ and pushes. Cloudflare deploys within about a minute.
 | File | What it is |
 |---|---|
 | `index.html` | The page: layout and colours |
-| `words.js` | All nouns and article rules. **Add words and levels here.** |
+| `words.js` | All nouns, their article rule and word parts. **Add nouns here.** |
 | `plurals.js` | The plural of each noun, and the plural rules |
+| `topics.js` | Topics to practise (Kapitel 1–4, Familie, Zuhause, Zeit, Im Kurs) |
+| `saetze.js` | Sentence patterns and noun groups for the Sätze trainer |
 | `verbs.js` | Verbs (present tense), persons and verb rules |
-| `app.js` | The shared quiz engine, the three trainers, the rules and progress pages |
+| `weave.js` | Interface words that turn German as you score |
+| `app.js` | The quiz engine, the trainers (Nomen, Articles, Plurals, Verbs, Sätze), rules and stats pages |
 
 ## Modes
 
